@@ -225,3 +225,119 @@ In short:
 - `known_hosts`: The client verifies the server.
 - `authorized_keys`: The server authorizes the client.
 
+## 4. Configuring Bidirectional SSH Key-Based Authentication
+
+The objective of this section is to configure both virtual machines to communicate with each other using SSH public-key authentication.
+
+Each machine will have its own key pair, and its public key will be added to the receiving machine's `authorized_keys` file.
+
+### 4.1 Configuring VM1 → VM2
+
+**Step 1: Generate an SSH key pair on VM1**
+
+```bash
+ssh-keygen -t ed25519
+```
+
+The command generates a private key (`id_ed25519`) and a public key (`id_ed25519.pub`).
+
+**Step 2: Display the public key**
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Copy the entire public key output.
+
+**Step 3: Add the public key to VM2**
+
+Open VM2 through the VMware console and execute:
+
+```bash
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+nano ~/.ssh/authorized_keys
+```
+
+Paste VM1's public key into the file, then save and exit using `Ctrl + O`, Enter, and `Ctrl + X`.
+
+Set the file permissions:
+
+```bash
+chmod 600 ~/.ssh/authorized_keys
+```
+
+**Step 4: Test the connection**
+
+From VM1, execute:
+
+```bash
+ssh haya2@192.168.217.130
+```
+
+If configured correctly, VM1 should connect to VM2 without requiring VM2's account password.
+
+**VM1 → VM2 Connection**
+
+![Successful SSH connection from VM1 to VM2](screenshots/03-vm1-to-vm2.png)
+
+### 4.2 Configuring VM2 → VM1
+
+To establish the reverse connection, the same process is repeated in the opposite direction.
+
+**Step 1: Generate an SSH key pair on VM2**
+
+```bash
+ssh-keygen -t ed25519
+```
+
+**Step 2: Display VM2's public key**
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Copy the entire public key output.
+
+**Step 3: Add the public key to VM1**
+
+Open VM1 through the VMware console and execute:
+
+```bash
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+nano ~/.ssh/authorized_keys
+```
+
+Paste VM2's public key on a new line, preserving VM1's existing authorized keys.
+
+Save and exit, then set the file permissions:
+
+```bash
+chmod 600 ~/.ssh/authorized_keys
+```
+
+**Step 4: Test the reverse connection**
+
+From VM2, execute:
+
+```bash
+ssh haya@192.168.217.129
+```
+
+If configured correctly, VM2 should connect to VM1 without requiring VM1's account password.
+
+**VM2 → VM1 Connection**
+
+![Successful SSH connection from VM2 to VM1](screenshots/04-vm2-to-vm1.png)
+
+### 4.3 Understanding Bidirectional Authentication
+
+Each machine maintains its own private key and authorizes the other machine's public key.
+
+| Connection | Public key location |
+|---|---|
+| VM1 → VM2 | VM2's `authorized_keys` |
+| VM2 → VM1 | VM1's `authorized_keys` |
+
+This configuration establishes bidirectional SSH access using independent key pairs, without requiring interactive account-password authentication for either connection.
